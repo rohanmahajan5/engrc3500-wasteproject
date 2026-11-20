@@ -1,5 +1,6 @@
 import { loadSheet } from './sheet.js';
 import { initMap, showPins, openLocation, locateUser, resizeMap } from './map.js';
+import { buildCategoryIconHtml } from './icons.js';
 
 const filters = document.getElementById('filters');
 const search = document.getElementById('search-input');
@@ -77,8 +78,7 @@ function renderCategoryFilters() {
   for (const category of categories) {
     const button = document.createElement('button');
     button.className = 'filter';
-    // emoji
-    button.textContent = category.emoji + category.title;
+    button.innerHTML = buildCategoryIconHtml(category) + escapeSheetText(category.title);
     if (selected.has(category.title)) {
       button.classList.add('selected');
     }
@@ -116,7 +116,7 @@ function renderLocationList(visible) {
     // details tag for expanding a group of multiple locations
     const details = document.createElement('details');
     const summary = document.createElement('summary');
-    summary.innerHTML = `${escapeSheetText(name)}<span class="row-subtitle">${group.length} locations</span>`;
+    summary.innerHTML = `<span class="row-title">${escapeSheetText(name)}</span><span class="row-subtitle">${group.length} locations</span>`;
     details.append(summary);
     for (const place of group) {
       details.append(createLocationButton(place.category.title, place));
@@ -128,7 +128,7 @@ function renderLocationList(visible) {
 function createLocationButton(title, place) {
   const button = document.createElement('button');
   button.className = 'row';
-  button.innerHTML = `${escapeSheetText(title)}<span class="row-subtitle">${escapeSheetText(place.address)}</span>`;
+  button.innerHTML = `<span class="row-title">${escapeSheetText(title)}</span><span class="row-subtitle">${escapeSheetText(place.address)}</span>`;
   button.onclick = () => openLocation(place);
   return button;
 }

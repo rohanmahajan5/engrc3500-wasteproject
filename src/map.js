@@ -1,7 +1,11 @@
 import * as Leaflet from 'https://unpkg.com/leaflet@1.9.4/dist/leaflet-src.esm.js';
 import { escapeSheetText } from './main.js';
+import { buildCategoryIconHtml, buildCategoryColorStyleHtml } from './icons.js';
 
 const CAMPUS_CENTER = [42.4477, -76.4823]; // for when map first loads
+
+const PIN_SIZE = 30;
+const PIN_SIZE_PHONE = 24;
 
 let map;
 let pins;
@@ -35,6 +39,35 @@ export function initMap(el) {
   map.on('locationerror', () => {
     alert('Location fetch failed');
   });
+
+  map.on('popupopen', (e) => {
+    el.classList.add('popup-open');
+
+    const size = map.getSize();
+    const pinY = size.y * 0.7;
+
+    let width;
+    let tallest;
+    if (isPhoneScreen()) {
+      width = size.x - 76;
+      tallest = 360;
+    } else {
+      width = Math.min(400, size.x - 76);
+      tallest = 480;
+    }
+    e.popup.options.minWidth = width;
+    e.popup.options.maxWidth = width;
+    e.popup.options.maxHeight = Math.min(tallest, pinY - 80);
+    e.popup.update();
+
+    const pinPoint = map.latLngToContainerPoint(e.popup.getLatLng());
+    const target = Leaflet.point(size.x / 2, pinY);
+    map.panBy(pinPoint.subtract(target));
+  });
+
+  map.on('popupclose', () => {
+    el.classList.remove('popup-open');
+  });
 }
 
 export function locateUser() {
@@ -66,11 +99,7 @@ export function showPins(locations) {
     const pin = Leaflet.marker([group[0].lat, group[0].lng], { icon: createPinIcon(group) });
 
     pin.bindPopup(() => buildPopupHtml(group), {
-      maxWidth: Math.min(300, map.getSize().x - 110),
-      maxHeight: 220,
-      // move popup away from map zoom buttons
-      autoPanPaddingTopLeft: [56, 12],
-      autoPanPaddingBottomRight: [12, 12],
+      autoPan: false,
     });
     pin.addTo(pins);
 
@@ -89,26 +118,38 @@ export function openLocation(place) {
 }
 
 function createPinIcon(group) {
-  const emojis = [];
+  const categories = [];
   for (const place of group) {
-    if (!emojis.includes(place.category.emoji)) {
-      emojis.push(place.category.emoji);
+    if (!categories.includes(place.category)) {
+      categories.push(place.category);
     }
   }
 
   let dots = '';
-  for (const emoji of emojis) {
-    dots += `<span class="pin-dot">${escapeSheetText(emoji)}</span>`;
+  for (const category of categories) {
+    dots += `<span class="pin-dot"${buildCategoryColorStyleHtml(category)}>${buildCategoryIconHtml(category)}</span>`;
   }
 
-  const width = 30 * emojis.length;
+  const size = getPinSize();
+  const width = size * categories.length;
   return Leaflet.divIcon({
     className: 'pin',
     html: dots,
-    iconSize: [width, 30],
-    iconAnchor: [width / 2, 15],
-    popupAnchor: [0, -15],
+    iconSize: [width, size],
+    iconAnchor: [width / 2, size / 2],
+    popupAnchor: [0, -size / 2],
   });
+}
+
+function getPinSize() {
+  if (isPhoneScreen()) {
+    return PIN_SIZE_PHONE;
+  }
+  return PIN_SIZE;
+}
+
+function isPhoneScreen() {
+  return window.matchMedia('(max-width: 800px)').matches;
 }
 
 function buildPopupHtml(group) {
@@ -121,30 +162,37 @@ function buildPopupHtml(group) {
     const category = place.category;
     items += `
       <li>
-        <p>${escapeSheetText(category.emoji)}${escapeSheetText(category.title)}</p>
+        <p class="popup-category">${buildCategoryIconHtml(category)}${escapeSheetText(category.title)}</p>
         <h2>${escapeSheetText(place.name)}</h2>
         <p class="row-subtitle">${escapeSheetText(place.address)}</p>
-        ${buildSectionHtml('About this location', place.notes, place.links)}
-        ${buildSectionHtml('About ' + category.title, category.about, category.links)}
+        ${buildSectionHtml('About this location', place.notes)}
+        ${buildSectionHtml('About ' + category.title, category.about)}
+        ${buildLinksHtml(place.links.concat(category.links))}
       </li>`;
   }
 
   return `
     <div class="popup">
       <ul class="popup-spots">${items}</ul>
-      <p><a href="${mapsUrl}" target="_blank" rel="noopener">Open in Google Maps</a></p>
+      <a class="maps-button" href="${mapsUrl}" target="_blank" rel="noopener">
+        Open in Google Maps
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 3h6v6" />
+          <path d="M10 14 21 3" />
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+        </svg>
+      </a>
     </div>`;
 }
 
-function buildSectionHtml(heading, paragraphs, links) {
-  if (paragraphs.length === 0 && links.length === 0) {
+function buildSectionHtml(heading, paragraphs) {
+  if (paragraphs.length === 0) {
     return '';
   }
   let html = `<h3>${escapeSheetText(heading)}</h3>`;
   for (const p of paragraphs) {
     html += `<p>${escapeSheetText(p)}</p>`;
   }
-  html += buildLinksHtml(links);
   return html;
 }
 
@@ -152,10 +200,38 @@ function buildLinksHtml(links) {
   if (links.length === 0) {
     return '';
   }
-  let html = '<ul>';
+  const shownUrls = [];
+  let html = '<div class="popup-links">';
   for (const link of links) {
-    html += `<li><a href="${escapeSheetText(link.url)}" target="_blank" rel="noopener">${escapeSheetText(link.text)}</a></li>`;
+    if (shownUrls.includes(link.url)) {
+      continue;
+    }
+    shownUrls.push(link.url);
+
+    html += `
+      <a class="popup-link" href="${escapeSheetText(link.url)}" target="_blank" rel="noopener">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+          <path d="M2 12h20" />
+        </svg>
+        ${escapeSheetText(getWebsiteName(link.url))}
+      </a>`;
   }
-  html += '</ul>';
+  html += '</div>';
   return html;
+}
+
+// turns "https://www.terracycle.com/en-US/" into "terracycle.com"
+function getWebsiteName(url) {
+  let name;
+  try {
+    name = new URL(url).hostname;
+  } catch (error) {
+    return url;
+  }
+  if (name.startsWith('www.')) {
+    name = name.slice(4);
+  }
+  return name;
 }

@@ -2,7 +2,7 @@ import Papa from 'https://cdn.jsdelivr.net/npm/papaparse@5.4.1/+esm';
 
 // two tabs in the google sheet
 // locations:  category, name, address, notes, links, lat, lng
-// categories: title, emoji, about, links
+// categories: title, icon, color, emoji, about, links
 const SHEET_ID = '1HvMjA0aVCzMNoTQzIsyK_PysjyejbjlE';
 
 function tabUrl(name) {
@@ -18,6 +18,8 @@ export async function loadSheet() {
   for (const c of categoryRows) {
     categories.push({
       title: c.title,
+      icon: (c.icon || '').trim().toLowerCase(),
+      color: cleanColor(c.color),
       emoji: c.emoji || '',
       about: lines(c.about),
       links: links(c.links),
@@ -29,11 +31,11 @@ export async function loadSheet() {
   for (const l of locationRows) {
     let category = categories.find((c) => c.title === l.category);
     if (!category) {
-      category = { title: l.category, emoji: '', about: [], links: [] };
+      category = { title: l.category, icon: '', color: '', emoji: '', about: [], links: [] };
     }
     locations.push({
       category: category,
-      name: l.name,
+      name: cleanName(l.name),
       address: l.address,
       notes: lines(l.notes),
       links: links(l.links),
@@ -77,6 +79,28 @@ function links(cell) {
     }
   }
   return result;
+}
+
+function cleanName(cell) {
+  if (!cell) {
+    return '';
+  }
+  let name = cell.trim();
+  if (name.endsWith('-')) {
+    name = name.slice(0, name.length - 1).trim();
+  }
+  return name;
+}
+
+function cleanColor(cell) {
+  if (!cell) {
+    return '';
+  }
+  const color = cell.trim();
+  if (/^#[0-9a-fA-F]{3,8}$/.test(color)) {
+    return color;
+  }
+  return '';
 }
 
 function number(cell) {

@@ -9,19 +9,31 @@
   </head>
   <body>
     <header id="header">
-      <h1>Sustainable Waste Disposal at Cornell University</h1>
+      <h1><span class="keep-together">Cornell University</span> <span class="keep-together">Waste Drop-off</span></h1>
 
       <div id="search">
-        <button type="button" id="locate">📍</button>
         <input
           id="search-input"
           type="search"
           placeholder="Search locations"
           autocomplete="off"
         />
+        <button type="button" id="locate" title="Show my location" aria-label="Show my location">
+          <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="2" x2="5" y1="12" y2="12" />
+            <line x1="19" x2="22" y1="12" y2="12" />
+            <line x1="12" x2="12" y1="2" y2="5" />
+            <line x1="12" x2="12" y1="19" y2="22" />
+            <circle cx="12" cy="12" r="7" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
       </div>
 
-      <nav id="filters"></nav>
+      <div id="filter-bar">
+        <span id="filter-label">Filter:</span>
+        <nav id="filters"></nav>
+      </div>
     </header>
 
     <main id="main">
