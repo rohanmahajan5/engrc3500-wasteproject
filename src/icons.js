@@ -2,12 +2,10 @@ import { escapeSheetText } from './main.js';
 
 // Every category icon on the site comes from this file: filter pills, map pins and popups.
 //
-// Each category's icon is chosen in the Google Sheet ("icon" column on the Categories tab)
-// by its Lucide name, e.g. "battery". To add a new icon:
+// Each category's icon is chosen in the database's "icon" column under the Categories table.
+// To add a new icon:
 //   1. find it on https://lucide.dev/icons
 //   2. copy the shapes inside its <svg> ... </svg> into the list below, under its name
-//
-// Icons are from Lucide (lucide.dev), ISC license.
 const ICON_SHAPES = {
   battery: `
     <rect width="16" height="10" x="2" y="7" rx="2" ry="2" />

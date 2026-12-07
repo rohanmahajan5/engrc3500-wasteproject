@@ -10,6 +10,7 @@ const PIN_SIZE_PHONE = 24;
 let map;
 let pins;
 let userDot;
+let openPopup = null; // popup that's open right now
 const pinByLocation = new Map(); // location -> pin
 
 export function initMap(el) {
@@ -42,32 +43,45 @@ export function initMap(el) {
 
   map.on('popupopen', (e) => {
     el.classList.add('popup-open');
-
-    const size = map.getSize();
-    const pinY = size.y * 0.7;
-
-    let width;
-    let tallest;
-    if (isPhoneScreen()) {
-      width = size.x - 76;
-      tallest = 360;
-    } else {
-      width = Math.min(400, size.x - 76);
-      tallest = 480;
-    }
-    e.popup.options.minWidth = width;
-    e.popup.options.maxWidth = width;
-    e.popup.options.maxHeight = Math.min(tallest, pinY - 80);
-    e.popup.update();
-
-    const pinPoint = map.latLngToContainerPoint(e.popup.getLatLng());
-    const target = Leaflet.point(size.x / 2, pinY);
-    map.panBy(pinPoint.subtract(target));
+    openPopup = e.popup;
+    fitPopupToMap(e.popup);
   });
 
   map.on('popupclose', () => {
     el.classList.remove('popup-open');
+    openPopup = null;
   });
+
+  // refit open popup when map size changes (list opened/closed on phone, window resized)
+  map.on('resize', () => {
+    if (openPopup) {
+      fitPopupToMap(openPopup);
+    }
+  });
+}
+
+// size popup to the map, pin goes near the bottom so the popup has room above it
+function fitPopupToMap(popup) {
+  const size = map.getSize();
+  const pinY = size.y - 60;
+
+  let width;
+  let tallest;
+  if (isPhoneScreen()) {
+    width = size.x - 76;
+    tallest = 480;
+  } else {
+    width = Math.min(400, size.x - 76);
+    tallest = 480;
+  }
+  popup.options.minWidth = width;
+  popup.options.maxWidth = width;
+  popup.options.maxHeight = Math.min(tallest, pinY - 80);
+  popup.update();
+
+  const pinPoint = map.latLngToContainerPoint(popup.getLatLng());
+  const target = Leaflet.point(size.x / 2, pinY);
+  map.panBy(pinPoint.subtract(target));
 }
 
 export function locateUser() {

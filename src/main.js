@@ -8,8 +8,16 @@ const locateButton = document.getElementById('locate');
 const list = document.getElementById('list');
 const sidebar = document.getElementById('sidebar');
 const toggle = document.getElementById('sheet-toggle');
+const filterToggle = document.getElementById('filter-toggle');
+const filterPanel = document.getElementById('filter-panel');
+const filterCount = document.getElementById('filter-count');
+const filterClear = document.getElementById('filter-clear');
+const headerLinks = document.getElementById('header-links');
+const menuButton = document.getElementById('menu-button');
+const linkList = document.getElementById('link-list');
 
 const selected = new Set();
+const openInfo = new Set(); // categories with their info showing
 
 initMap(document.getElementById('map'));
 const { categories, locations } = await loadSheet();
@@ -27,6 +35,14 @@ function render() {
     toggle.textContent = '1 location';
   } else {
     toggle.textContent = visible.length + ' locations';
+  }
+
+  // number of filters on, next to "Filter"
+  filterCount.textContent = selected.size;
+  if (selected.size > 0) {
+    filterCount.classList.add('on');
+  } else {
+    filterCount.classList.remove('on');
   }
 }
 
@@ -61,19 +77,6 @@ function renderCategoryFilters() {
   // generate HTML body for filter buttons, customize later
   filters.innerHTML = '';
 
-  // All button
-  const allButton = document.createElement('button');
-  allButton.className = 'filter';
-  allButton.textContent = 'All';
-  if (selected.size === 0) {
-    allButton.classList.add('selected');
-  }
-  allButton.onclick = () => {
-    selected.clear();
-    render();
-  };
-  filters.append(allButton);
-
   // One button per category from category sheet
   for (const category of categories) {
     const button = document.createElement('button');
@@ -93,7 +96,45 @@ function renderCategoryFilters() {
       render();
     };
     filters.append(button);
+
+    // info button, shows the category's about text underneath
+    const infoButton = document.createElement('button');
+    infoButton.className = 'filter-info';
+    infoButton.setAttribute('aria-label', 'About ' + category.title);
+    infoButton.setAttribute('aria-expanded', openInfo.has(category.title));
+    infoButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>`;
+    infoButton.onclick = () => {
+      if (openInfo.has(category.title)) {
+        openInfo.delete(category.title);
+      } else {
+        openInfo.add(category.title);
+      }
+      renderCategoryFilters();
+    };
+    filters.append(infoButton);
+
+    if (openInfo.has(category.title)) {
+      const info = document.createElement('div');
+      info.className = 'filter-blurb';
+      info.innerHTML = buildCategoryInfoHtml(category);
+      filters.append(info);
+    }
   }
+}
+
+// about text and links for a category, from the category sheet
+function buildCategoryInfoHtml(category) {
+  if (category.about.length === 0 && category.links.length === 0) {
+    return '<p class="blurb-empty">No details for this category yet.</p>';
+  }
+  let html = '';
+  for (const line of category.about) {
+    html += `<p>${escapeSheetText(line)}</p>`;
+  }
+  for (const link of category.links) {
+    html += `<a href="${escapeSheetText(link.url)}" target="_blank" rel="noopener">${escapeSheetText(link.text)} ↗</a>`;
+  }
+  return html;
 }
 
 // List of locations, grouped by exact match on name if found
@@ -151,6 +192,68 @@ search.onkeydown = (e) => {
 toggle.onclick = () => {
   sidebar.classList.toggle('open');
   resizeMap();
+};
+
+// filter dropdown
+filterToggle.onclick = () => {
+  filterPanel.classList.toggle('open');
+  filterToggle.classList.toggle('open');
+};
+
+filterClear.onclick = () => {
+  selected.clear();
+  render();
+};
+
+// header links, each opens its panel
+for (const link of document.querySelectorAll('.header-link')) {
+  link.onclick = () => {
+    const panel = document.getElementById(link.dataset.panel);
+    const wasOpen = panel.classList.contains('open');
+    // close the menu and any other panel first
+    for (const open of headerLinks.querySelectorAll('.open')) {
+      open.classList.remove('open');
+    }
+    if (!wasOpen) {
+      panel.classList.add('open');
+      link.classList.add('open');
+    }
+  };
+}
+
+// phone only: menu with the header links
+menuButton.onclick = () => {
+  const wasOpen = menuButton.classList.contains('open');
+  for (const open of headerLinks.querySelectorAll('.open')) {
+    open.classList.remove('open');
+  }
+  if (!wasOpen) {
+    menuButton.classList.add('open');
+    linkList.classList.add('open');
+  }
+};
+
+// click outside or Escape closes the dropdowns
+document.onpointerdown = (e) => {
+  if (!filterPanel.contains(e.target) && !filterToggle.contains(e.target)) {
+    filterPanel.classList.remove('open');
+    filterToggle.classList.remove('open');
+  }
+  if (!headerLinks.contains(e.target)) {
+    for (const open of headerLinks.querySelectorAll('.open')) {
+      open.classList.remove('open');
+    }
+  }
+};
+
+document.onkeydown = (e) => {
+  if (e.key === 'Escape') {
+    filterPanel.classList.remove('open');
+    filterToggle.classList.remove('open');
+    for (const open of headerLinks.querySelectorAll('.open')) {
+      open.classList.remove('open');
+    }
+  }
 };
 
 // make sheet text safe to put inside HTML

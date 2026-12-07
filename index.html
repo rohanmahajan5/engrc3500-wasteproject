@@ -5,34 +5,83 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Cornell Waste Disposal Guide</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Public+Sans:wght@400;500;600&display=swap" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <header id="header">
       <h1><span class="keep-together">Cornell University</span> <span class="keep-together">Waste Drop-off</span></h1>
 
-      <div id="search">
-        <input
-          id="search-input"
-          type="search"
-          placeholder="Search locations"
-          autocomplete="off"
-        />
-        <button type="button" id="locate" title="Show my location" aria-label="Show my location">
-          <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="2" x2="5" y1="12" y2="12" />
-            <line x1="19" x2="22" y1="12" y2="12" />
-            <line x1="12" x2="12" y1="2" y2="5" />
-            <line x1="12" x2="12" y1="19" y2="22" />
-            <circle cx="12" cy="12" r="7" />
-            <circle cx="12" cy="12" r="3" />
+      <nav id="header-links">
+        <button type="button" id="menu-button" aria-label="Menu">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
-      </div>
+        <div id="link-list">
+          <button type="button" class="header-link" data-panel="about-panel">About</button>
+          <button type="button" class="header-link" data-panel="links-panel">External links</button>
+          <button type="button" class="header-link" data-panel="report-panel">Report a problem</button>
+        </div>
 
-      <div id="filter-bar">
-        <span id="filter-label">Filter:</span>
-        <nav id="filters"></nav>
+        <section class="header-panel" id="about-panel">
+          <h2>About this map</h2>
+          <p>This map shows where to drop off compost, batteries, electronics and other waste on Cornell's campus.</p>
+          <p>Locations can change, so check the signs when you get there.</p>
+          <p class="panel-small">Made by Team 4 for ENGRC 3500, Fall 2026.</p>
+        </section>
+
+        <section class="header-panel" id="links-panel">
+          <h2>External links</h2>
+          <div class="panel-links">
+            <a href="https://fcs.cornell.edu/content/recycle-how-tos" target="_blank" rel="noopener">Cornell R5: Recycle how-to's ↗</a>
+            <a href="https://sustainable.cornell.edu/" target="_blank" rel="noopener">Sustainable Cornell ↗</a>
+            <a href="https://scl.cornell.edu/residential-life/dining/about-dining/sustainablility/composting-recycling" target="_blank" rel="noopener">Cornell Dining: composting and recycling ↗</a>
+            <a href="https://www.tompkinscountyny.gov/All-Departments/Recycling-Materials-Management" target="_blank" rel="noopener">Tompkins County recycling ↗</a>
+          </div>
+        </section>
+
+        <section class="header-panel" id="report-panel">
+          <h2>Report a problem</h2>
+          <p>Wrong or missing location? Open an issue on GitHub.</p>
+          <a class="panel-button" href="https://github.com/rohanmahajan5/engrc3500-wasteproject/issues/new" target="_blank" rel="noopener">Open an issue ↗</a>
+        </section>
+      </nav>
+
+      <div id="search">
+        <div id="search-wrap">
+          <input
+            id="search-input"
+            type="search"
+            placeholder="Search locations"
+            autocomplete="off"
+          />
+          <button type="button" id="locate" title="Show my location" aria-label="Show my location">
+            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="2" x2="5" y1="12" y2="12" />
+              <line x1="19" x2="22" y1="12" y2="12" />
+              <line x1="12" x2="12" y1="2" y2="5" />
+              <line x1="12" x2="12" y1="19" y2="22" />
+              <circle cx="12" cy="12" r="7" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+        </div>
+
+        <button type="button" id="filter-toggle">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18M7 12h10M10 18h4" />
+          </svg>
+          Filter<span id="filter-count"></span>
+        </button>
+
+        <div id="filter-panel">
+          <div id="filter-panel-head">
+            <span>Show categories</span>
+            <button type="button" id="filter-clear">Clear</button>
+          </div>
+          <nav id="filters"></nav>
+        </div>
       </div>
     </header>
 
